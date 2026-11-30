@@ -1,0 +1,163 @@
+/* =====================================================================
+   DETECTA A TIEMPO · ESTILO
+   Inspirado en los textiles de los Altos de Chiapas: fondo de manta,
+   tinta de lana negra, violeta y verde milpa de los bordados y rojo
+   grana para el riesgo. Letras Alegreya y Alegreya Sans.
+   ===================================================================== */
+
+@font-face { font-family: "Alegreya Sans"; src: url("/fuentes/AlegreyaSans-400.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Alegreya Sans"; src: url("/fuentes/AlegreyaSans-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Alegreya Sans"; src: url("/fuentes/AlegreyaSans-500.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Alegreya Sans"; src: url("/fuentes/AlegreyaSans-700.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "Alegreya Sans"; src: url("/fuentes/AlegreyaSans-800.woff2") format("woff2"); font-weight: 800; }
+@font-face { font-family: "Alegreya"; src: url("/fuentes/Alegreya-700.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "Alegreya"; src: url("/fuentes/Alegreya-800.woff2") format("woff2"); font-weight: 800; }
+@font-face { font-family: "Alegreya"; src: url("/fuentes/Alegreya-500-italic.woff2") format("woff2"); font-weight: 500; font-style: italic; }
+
+:root {
+  --manta: #F3EFE6;
+  --hoja: #FBF9F4;
+  --lana: #1E1B18;
+  --lana-2: #4A443D;
+  --gris: #756E66;
+  --linea: #DCD5C9;
+  --violeta: #5E3A6E;
+  --violeta-claro: #ECE3EF;
+  --milpa: #56723F;
+  --milpa-claro: #E4EBDC;
+  --grana: #A3243B;
+}
+
+html, body { background: var(--manta); }
+body { color: var(--lana); font-family: "Alegreya Sans", sans-serif; font-size: 16px; }
+.nicegui-content { padding: 0 !important; gap: 0 !important; }
+
+/* ---------- Encabezado con franja de bordado ---------- */
+.dt-cabeza { display: flex; justify-content: space-between; align-items: flex-end; padding: 20px 30px 10px; width: 100%; }
+.dt-marca { font-family: "Alegreya", serif; font-weight: 800; font-size: 38px; line-height: 1; letter-spacing: -.3px; }
+.dt-marca em { font-style: italic; font-weight: 500; color: var(--violeta); }
+.dt-lema { font-size: 16px; color: var(--gris); margin-top: 6px; }
+.dt-sello { font-size: 14px; color: var(--lana-2); text-align: right; line-height: 1.45; }
+.dt-franja { width: 100%; height: 18px; margin: 4px 0 18px; }
+
+/* ---------- Distribución ---------- */
+.dt-cuerpo { display: grid; grid-template-columns: 290px minmax(560px, 1fr) 330px; gap: 24px; padding: 0 30px 30px; width: 100%; align-items: start; }
+
+/* ---------- Entradas ---------- */
+.dt-hoja { display: flex; flex-direction: column; gap: 18px; }
+.dt-bloque { display: flex; flex-direction: column; gap: 6px; }
+.dt-titulo { font-family: "Alegreya", serif; font-weight: 800; font-size: 19px; }
+.dt-pista { font-size: 14.5px; color: var(--gris); line-height: 1.35; }
+.dt-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dt-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.dt-dia { text-align: center; font-size: 13.5px; font-weight: 700; padding: 5px 0 3px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--linea); color: var(--gris); background: var(--hoja); user-select: none; }
+.dt-dia.si { background: var(--milpa); border-color: var(--milpa); color: #FFFFFF; }
+.dt-semana { font-size: 12px; color: var(--gris); text-align: center; font-weight: 700; }
+
+.dt-boton {
+  background: var(--violeta) !important; color: #FFFFFF !important; font-family: "Alegreya Sans", sans-serif !important;
+  font-weight: 800 !important; font-size: 18px !important; text-transform: none !important; border-radius: 12px !important;
+  padding: 10px 18px !important; letter-spacing: .2px; box-shadow: none !important;
+}
+.dt-boton:hover { background: #4B2D59 !important; }
+
+.q-field--outlined .q-field__control { border-radius: 10px; background: var(--hoja); }
+.q-field--outlined .q-field__control:before { border-color: var(--linea) !important; }
+.q-field--dense .q-field__control, .q-field--dense .q-field__marginal { height: 36px !important; min-height: 36px !important; }
+.q-field__native, .q-field__input, .q-item, .q-field__label { font-family: "Alegreya Sans", sans-serif !important; color: var(--lana) !important; font-size: 15px; }
+
+/* ---------- Centro ---------- */
+.dt-centro { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.dt-panel { background: var(--hoja); border: 1px solid var(--linea); border-radius: 16px; padding: 14px 16px; }
+.dt-panel svg { display: block; width: 100%; height: auto; }
+.dt-panel-tit { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.dt-panel-tit b { font-family: "Alegreya", serif; font-weight: 800; font-size: 19px; }
+.dt-leyenda { font-size: 14px; color: var(--gris); }
+
+.dt-control { display: flex; gap: 10px; align-items: center; }
+.dt-play { width: 40px; height: 40px; border-radius: 50%; background: var(--lana); color: var(--manta); display: grid; place-items: center; cursor: pointer; font-size: 13px; flex: none; }
+.dt-gen { font-weight: 800; font-size: 15px; min-width: 120px; }
+
+.dt-opciones { display: flex; gap: 6px; flex-wrap: wrap; }
+.dt-op { font-weight: 700; font-size: 14.5px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--linea); cursor: pointer; user-select: none; background: var(--hoja); }
+.dt-op:hover { background: var(--violeta-claro); }
+.dt-op.activo { background: var(--violeta); color: #FFFFFF; border-color: var(--violeta); }
+.dt-op.ojo.activo { background: var(--lana-2); border-color: var(--lana-2); }
+
+.dt-cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.dt-cifra { background: var(--hoja); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 14px; }
+.dt-cifra .n { font-family: "Alegreya", serif; font-weight: 800; font-size: 30px; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
+.dt-cifra .t { font-size: 14px; color: var(--gris); }
+
+.dt-pestanas { display: flex; gap: 24px; border-bottom: 1px solid var(--linea); }
+.dt-pestana { font-weight: 800; font-size: 16px; padding: 6px 0; cursor: pointer; color: var(--gris); margin-bottom: -1px; border-bottom: 3px solid transparent; }
+.dt-pestana.activo { color: var(--lana); border-bottom-color: var(--violeta); }
+.dt-contenido { min-height: 120px; }
+
+.dt-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dt-cal .cab { font-size: 13px; font-weight: 800; color: var(--gris); text-align: center; }
+.dt-cel { min-height: 64px; border-radius: 10px; background: var(--hoja); border: 1px solid var(--linea); padding: 5px 7px; font-size: 13px; line-height: 1.2; }
+.dt-cel .d { font-weight: 800; color: var(--gris); }
+.dt-cel.no { background: transparent; border-style: dashed; opacity: .55; }
+.dt-cel.j { background: var(--violeta-claro); border-color: var(--violeta); cursor: pointer; }
+.dt-cel.j .s { font-weight: 800; color: var(--violeta); }
+
+.dt-tabla { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.dt-tabla th { text-align: left; font-weight: 800; color: var(--gris); font-size: 13.5px; padding: 6px 8px; border-bottom: 1px solid var(--linea); }
+.dt-tabla td { padding: 6px 8px; border-bottom: 1px solid var(--linea); }
+.dt-tabla tr.clic { cursor: pointer; }
+.dt-tabla tr.clic:hover td { background: var(--violeta-claro); }
+.dt-tabla td.mejor { font-weight: 800; color: var(--milpa); }
+.dt-regla { font-size: 15px; padding: 6px 0; color: var(--grana); }
+.dt-ok { font-size: 15px; color: var(--milpa); font-weight: 700; }
+
+.dt-pasos { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.dt-paso { display: flex; align-items: center; gap: 7px; padding: 4px 11px 4px 5px; border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 700; color: var(--gris); border: 1px solid transparent; user-select: none; }
+.dt-paso .bola { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; border: 1.5px solid var(--linea); background: var(--hoja); }
+.dt-paso:hover { background: var(--violeta-claro); }
+.dt-paso.hecho { color: var(--lana); }
+.dt-paso.hecho .bola { background: var(--milpa); border-color: var(--milpa); color: #FFFFFF; }
+.dt-paso.actual { color: var(--lana); border-color: var(--violeta); background: var(--hoja); }
+.dt-paso.actual .bola { background: var(--violeta); border-color: var(--violeta); color: #FFFFFF; }
+.dt-pasos .sep { color: var(--linea); }
+
+/* Tabla editable de comunidades */
+.dt-com { display: grid; grid-template-columns: 1.6fr .8fr 1fr 1fr 1fr .8fr; gap: 6px 10px; align-items: center; }
+.dt-com .cab { font-size: 13.5px; font-weight: 800; color: var(--gris); }
+.dt-com .nom { font-weight: 700; font-size: 15px; }
+.dt-com .len { font-size: 14px; color: var(--gris); }
+.dt-com .alto { font-size: 13px; font-weight: 800; color: var(--grana); }
+
+/* ---------- Cuaderno ---------- */
+.dt-cuaderno { background: var(--hoja); border: 1px solid var(--linea); border-radius: 16px; padding: 18px 20px; position: sticky; top: 14px; display: flex; flex-direction: column; gap: 13px; overflow: hidden; }
+.dt-cuaderno::before { content: ""; display: block; height: 10px; margin: -18px -20px 4px; background: repeating-linear-gradient(90deg, var(--violeta) 0 14px, var(--milpa) 14px 28px, var(--grana) 28px 42px); }
+.dt-cuaderno .eti { font-size: 13px; font-weight: 800; letter-spacing: .5px; color: var(--violeta); text-transform: uppercase; }
+.dt-cuaderno h2 { font-family: "Alegreya", serif; font-weight: 800; font-size: 23px; line-height: 1.15; margin: 0; }
+.dt-cuaderno p { font-size: 16px; line-height: 1.45; margin: 2px 0 0; color: var(--lana-2); }
+.dt-dilo { font-family: "Alegreya", serif; font-style: italic; font-size: 18px; line-height: 1.35; border-left: 3px solid var(--milpa); padding: 2px 0 2px 12px; }
+.dt-preg { background: var(--milpa-claro); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.dt-preg summary { font-weight: 800; font-size: 15.5px; color: var(--milpa); list-style: none; }
+.dt-preg summary::-webkit-details-marker { display: none; }
+.dt-preg summary::after { content: "  ver respuesta"; font-weight: 400; font-size: 13.5px; color: var(--gris); }
+.dt-preg[open] summary::after { content: ""; }
+.dt-tip { font-size: 13.5px; color: var(--gris); }
+
+/* Cromosoma: el individuo dibujado como tira de genes */
+.dt-cromo { display: grid; grid-template-columns: 22px 74px repeat(8, 1fr); gap: 2px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.dt-cromo .cab { font-weight: 800; color: var(--gris); text-align: center; font-size: 10.5px; overflow: hidden; }
+.dt-cromo .n { font-weight: 800; color: var(--gris); }
+.dt-cromo .g { text-align: center; padding: 3px 0; border-radius: 4px; background: var(--violeta-claro); color: var(--violeta); font-weight: 700; overflow: hidden; white-space: nowrap; }
+.dt-cromo .g:nth-child(odd) { background: var(--milpa-claro); color: var(--milpa); }
+
+.termino { border-bottom: 1.5px dotted var(--violeta); cursor: help; position: relative; color: var(--lana); }
+.termino:hover::after {
+  content: attr(data-def); position: absolute; left: 0; top: 130%; z-index: 20; width: 240px;
+  background: var(--lana); color: var(--manta); font-size: 14px; line-height: 1.35; padding: 8px 10px; border-radius: 8px;
+  font-style: normal; font-family: "Alegreya Sans", sans-serif; font-weight: 400;
+}
+
+@media (max-width: 1280px) {
+  .dt-cuerpo { grid-template-columns: 280px 1fr; }
+  .dt-cuaderno { grid-column: 1 / -1; position: static; }
+}
