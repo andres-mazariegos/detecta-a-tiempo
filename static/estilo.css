@@ -122,6 +122,14 @@ body { color: var(--lana); font-family: "Alegreya Sans", sans-serif; font-size: 
 .dt-paso.actual .bola { background: var(--violeta); border-color: var(--violeta); color: #FFFFFF; }
 .dt-pasos .sep { color: var(--linea); }
 
+/* Variables a optimizar en pequeño */
+.dt-minis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 12px; margin-top: 8px; }
+.dt-mini .nom { font-size: 13px; font-weight: 700; color: var(--lana-2); line-height: 1.15; min-height: 30px; }
+.dt-mini .nom span { font-size: 11px; font-weight: 800; color: var(--milpa); margin-left: 5px; text-transform: uppercase; }
+.dt-mini .val { font-family: "Alegreya", serif; font-weight: 800; font-size: 17px; }
+.dt-mini svg { width: 100%; height: auto; background: var(--manta); border-radius: 6px; }
+.dt-sub { font-weight: 800; font-size: 15px; margin-top: 6px; }
+
 /* Tabla editable de comunidades */
 .dt-com { display: grid; grid-template-columns: 1.6fr .8fr 1fr 1fr 1fr .8fr; gap: 6px 10px; align-items: center; }
 .dt-com .cab { font-size: 13.5px; font-weight: 800; color: var(--gris); }
@@ -161,3 +169,5 @@ body { color: var(--lana); font-family: "Alegreya Sans", sans-serif; font-size: 
   .dt-cuerpo { grid-template-columns: 280px 1fr; }
   .dt-cuaderno { grid-column: 1 / -1; position: static; }
 }
+.dt-scroll { max-height: 420px; overflow-y: auto; }
+.dt-tabla tr.sel td { background: var(--violeta-claro); font-weight: 700; }

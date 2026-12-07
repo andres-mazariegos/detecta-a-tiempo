@@ -37,15 +37,36 @@ Cada **individuo** es un plan completo del mes. Cada jornada tiene 9 **genes**:
 ## Lo que se optimiza
 
 Mujeres atendidas, mujeres sin estudio, casos sospechosos, costo, horas sin pacientes, pruebas sobrantes, mujeres sin
-explicación en su lengua, comunidades cubiertas, distancia promedio y días para el resultado. Todo se combina en una
-**aptitud** con pesos, y cada regla rota se castiga: presupuesto, pruebas del almacén, horario, un solo lugar por día y
-al menos una jornada en cada municipio de riesgo alto.
+explicación en su lengua, comunidades cubiertas, distancia promedio y días para el resultado. La **aptitud es el producto**
+de las 10 variables, como pide la diapositiva 9: las que se maximizan multiplican y las que se minimizan pasan como
+inversos `1 / (1 + O)`. Antes de multiplicar, cada variable se divide entre una escala de su orden de magnitud. Las reglas
+rotas también pasan como inverso `1 / (1 + 10 · castigo)`: presupuesto, pruebas del almacén, horario, un solo lugar por día
+y al menos una jornada en cada municipio de riesgo alto.
 
 ## Cómo evoluciona
 
-Selección por **torneo** de 3, **cruza** uniforme por jornada, **mutación** por gen, se mide mejor, promedio y peor
-**después de la mutación y antes de la poda**, y la **poda** deja a los mejores planes distintos. El resultado se compara
-contra el plan hecho a ojo.
+Cada etapa tiene dos estrategias que se eligen desde la interfaz:
+
+| Etapa | Principal | Alternativa |
+|---|---|---|
+| Parejas | Torneo de 3 | Aleatoria |
+| Cruza | Uniforme por jornada | Un punto |
+| Mutación | Pasos pequeños | Reinicio del gen |
+| Poda | Los mejores sin repetir | Elitista con diversidad |
+
+Se mide mejor, promedio y peor **después de la mutación y antes de la poda**. El resultado se compara contra el plan hecho a ojo.
+
+## Resultados, semilla 243790
+
+| Escenario | Atendidas, algoritmo vs a ojo | Sospechosos | Costo | Reglas rotas a ojo |
+|---|---|---|---|---|
+| 1. Mes normal | 900 vs 576 | 71 vs 40 | $77,070 de $80,000 | 2 |
+| 2. Pocas manos | 540 vs 576 | 41 vs 40 | $47,339 de $80,000 | 2 |
+| 3. Presupuesto recortado | 470 vs 432 | 37 vs 30 | $39,570 de $40,000 | 3 |
+
+El mejor plan de los tres escenarios no rompe ninguna regla. Las gráficas de evolución de la aptitud y de las 10 variables
+están en `docs/figuras/` y se regeneran con `figuras.py`, que también guarda la **tabla del mejor individuo por
+generación** en CSV. `video.py` genera el **video resumen** del proceso de optimización en `docs/video/`.
 
 ![Comparación](docs/img/comparacion.png)
 
@@ -53,9 +74,10 @@ contra el plan hecho a ojo.
 
 - **Ruta de uso:** elige, evoluciona, mira la evolución, revisa el plan y compara.
 - **Evolución de la aptitud:** gráfica con barra para ver cualquier generación y botón para reproducirla.
+- **Evolución de las variables a optimizar:** una mini gráfica por variable del mejor individuo.
 - **Mapa del plan:** de qué comunidades viajan las mujeres a cada sede.
-- **Calendario, jornadas, las 10 variables y reglas.**
-- **Comunidades:** la base de conocimiento editable en vivo. Cambia mujeres, lengua indígena o factor de riesgo de cualquier comunidad, presiona Evolucionar y el algoritmo vuelve a planear. Por ejemplo, si Oxchuc sube a riesgo 2.5, el plan queda obligado a darle una jornada.
+- **Calendario, jornadas con resumen de variables y aptitud, las 10 variables, reglas y mejor individuo por generación.**
+- **Comunidades:** las entradas de cada comunidad, una copia de la base de conocimiento que nunca se modifica. Cambia mujeres, lengua indígena o factor de riesgo de cualquier comunidad, presiona Evolucionar y el algoritmo vuelve a planear. Por ejemplo, si Oxchuc sube a riesgo 2.5, el plan queda obligado a darle una jornada: la pone el día 15 y atiende 880 mujeres.
 - **Cuaderno:** qué está pasando, por qué, una frase para decirlo, una pregunta probable y el individuo dibujado como tira de genes.
 
 ## Cómo correrlo
@@ -67,6 +89,8 @@ cd detecta-a-tiempo
 py -m pip install -r requirements.txt
 py interfaz.py            # se abre http://localhost:8081
 py consola.py --todos     # los tres escenarios en consola
+py figuras.py             # gráficas y tabla por generación en docs/figuras
+py video.py               # video resumen en docs/video
 ```
 
 **Kali / Linux**
@@ -87,15 +111,17 @@ detecta-a-tiempo/
 ├── aprendizaje.py   # textos del cuaderno
 ├── interfaz.py      # interfaz NiceGUI
 ├── consola.py       # modo consola
+├── figuras.py       # gráficas de evolución y tabla del mejor por generación
+├── video.py         # video resumen del proceso de optimización
 ├── static/          # estilo inspirado en los textiles de los Altos y fuentes Alegreya · licencia OFL
-└── docs/            # capturas y salida de ejemplo
+└── docs/            # capturas, figuras y salida de ejemplo
 ```
 
 ## Qué se puede cambiar
 
 - **Entradas del mes, desde la interfaz:** jornadas, presupuesto, personal, registro, traductores, pruebas y días de la unidad móvil.
-- **Base de conocimiento, desde la pestaña Comunidades:** mujeres, lengua indígena y factor de riesgo de cada comunidad.
-- **Parámetros del algoritmo:** población, generaciones, probabilidad de cruza, probabilidad de mutación y semilla.
+- **Entradas por comunidad, desde la pestaña Comunidades:** mujeres, lengua indígena y factor de riesgo de cada comunidad.
+- **Parámetros del algoritmo:** población, generaciones, probabilidad de cruza, probabilidad de mutación, semilla y la estrategia de cada etapa.
 - **En `datos.py`:** carreteras, factores de participación, costos y horarios del laboratorio.
 
 ## Sobre los datos

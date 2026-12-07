@@ -5,7 +5,8 @@
 #   Gen         -> cada dato de una jornada: sede, día, hora de inicio,
 #                  duración, personal, registro, traductores, pruebas
 #                  y días de aviso
-#   Aptitud     -> puntos que suman lo bueno y restan lo malo del plan
+#   Aptitud     -> producto de las variables a optimizar; las que se
+#                  minimizan pasan como inversos 1 / (1 + O)
 #
 #   Ciclo de cada generación, igual que en las diapositivas:
 #     selección por torneo -> cruza -> mutación -> se mide mejor,
@@ -23,8 +24,22 @@ import datos as D
 GENES = ["sede", "dia", "hora", "duracion", "personal", "registro", "traductores", "pruebas", "aviso"]
 
 
+# ---------------------------------------------------------------------
+# Restricciones expresadas como conjuntos
+#   Sedes        S = {11 cabeceras de NUCLEOS}                    (extensivo)
+#   Días         D = {d en 1..30 : d es día hábil de la unidad}   (intensivo)
+#   Hora         H = {7.0, 7.5, ..., 15.0}                        (intensivo)
+#   Duración     T = {2.0, 2.5, ..., 8.0}                         (intensivo)
+#   Personal     P = {1, ..., personal}, Registro R = {1, ..., registro}
+#   Traductores  U = {0, ..., traductores}, Pruebas K = {0, 10, ..., 400}
+#   Aviso        A = {1, ..., 10}
+#   Reglas que se castigan en la aptitud:
+#     h >= 7 + viaje,  h + t <= 18,  un día por jornada,
+#     costo <= presupuesto,  suma de pruebas <= almacén,
+#     todo municipio con riesgo > 2 recibe al menos una jornada
+# ---------------------------------------------------------------------
 def limites(ent):
-    """Rango de cada gen según las entradas."""
+    """Rango de cada gen según las entradas: los conjuntos de arriba como (mínimo, máximo, paso)."""
     return {
         "sede": (0, len(D.SEDES) - 1, 1),
         "dia": (0, len(ent.dias) - 1, 1),
@@ -39,21 +54,44 @@ def limites(ent):
 
 
 # ---------------------------------------------------------------------
-# Pesos de la aptitud: cuántos puntos vale cada variable a optimizar
+# Aptitud como PRODUCTO de las variables a optimizar (diapositiva 9):
+#   las que se maximizan multiplican, las que se minimizan pasan como
+#   inversos 1 / (1 + O) para que nunca haya división entre cero.
+#   Cada variable se lleva a una escala parecida para que ninguna domine.
 # ---------------------------------------------------------------------
-PESOS = {
-    "atendidas": 10,        # cada mujer atendida suma
-    "sospechosos": 80,      # cada caso sospechoso detectado suma
-    "sin_estudio": -6,      # cada mujer que se regresa sin estudio resta
-    "costo": -0.02,         # cada peso gastado resta un poco
-    "horas_sin": -15,       # cada hora del personal sin pacientes resta
-    "sobrantes": -1,        # cada prueba sobrante resta
-    "sin_lengua": -4,       # cada mujer sin explicación en su lengua resta
-    "nucleos": 40,          # cada comunidad cubierta suma
-    "distancia": -6,        # cada km promedio de recorrido resta
-    "dias_resultado": -10,  # cada día promedio de espera del resultado resta
+MAXIMIZAR = ["atendidas", "sospechosos", "nucleos"]
+MINIMIZAR = ["sin_estudio", "costo", "horas_sin", "sobrantes", "sin_lengua", "distancia", "dias_resultado"]
+ESCALA = {                  # O se divide entre esta cantidad antes de usarse
+    "atendidas": 100,       # cientos de mujeres
+    "sospechosos": 10,      # decenas de casos
+    "nucleos": 1,           # comunidades
+    "sin_estudio": 1000,    # miles de mujeres, llega a pasar de 2000
+    "costo": 10000,         # decenas de miles de pesos
+    "horas_sin": 10,        # decenas de horas
+    "sobrantes": 100,       # cientos de pruebas
+    "sin_lengua": 1000,     # miles de mujeres, puede llegar a 1000
+    "distancia": 10,        # decenas de km
+    "dias_resultado": 1,    # días de espera arriba de los 15 del laboratorio
 }
-CASTIGO = 2000              # por cada regla rota, más lo que se pase
+BASE_DIAS = 15              # el laboratorio siempre tarda 15 días, solo cuenta lo que pase de ahí
+CASTIGO = 1                 # cada regla rota suma 1 al castigo, más lo que se pase
+FACTOR_CASTIGO = 10         # el castigo pasa como inverso 1 / (1 + 10 * castigo)
+
+
+def valor_escalado(k, vo):
+    v = vo[k] - BASE_DIAS if k == "dias_resultado" else vo[k]
+    return max(0.0, v) / ESCALA[k]
+
+
+def funcion_aptitud(vo, castigo):
+    """Aptitud = O1 x O2 x O3 x 1/(1+O4) x ... x 1/(1+O10) x 1/(1+10 castigo)."""
+    aptitud = 1.0
+    for k in MAXIMIZAR:
+        aptitud *= valor_escalado(k, vo)
+    for k in MINIMIZAR:
+        aptitud *= 1 / (1 + valor_escalado(k, vo))
+    return aptitud / (1 + FACTOR_CASTIGO * castigo)
+
 
 NOMBRES_VO = {
     "atendidas": "Mujeres atendidas", "sin_estudio": "Mujeres sin estudio",
@@ -121,10 +159,10 @@ def evaluar(individuo, ent):
         # Reglas de horario y de la unidad móvil
         if j.hora < D.SALIDA + viaje - 1e-9:
             reglas.append(f"Día {j.dia}: la jornada empieza antes de que el personal llegue a {D.NUCLEOS[j.sede][0]}")
-            castigo += CASTIGO + 2000 * (D.SALIDA + viaje - j.hora)
+            castigo += CASTIGO + (D.SALIDA + viaje - j.hora)
         if fin > D.FIN_PERMITIDO + 1e-9:
             reglas.append(f"Día {j.dia}: la jornada termina después de las 18:00")
-            castigo += CASTIGO + 2000 * (fin - D.FIN_PERMITIDO)
+            castigo += CASTIGO + (fin - D.FIN_PERMITIDO)
         if j.dia in dias_usados:
             reglas.append(f"Día {j.dia}: la unidad móvil tiene dos jornadas el mismo día")
             castigo += CASTIGO
@@ -163,7 +201,7 @@ def evaluar(individuo, ent):
 
         for n in D.NUCLEOS:
             pendientes[n] -= at_n[n]
-            if llegan[n] >= 1:
+            if at_n[n] >= 1:          # cubierto solo si al menos una mujer de ahí fue atendida
                 cubiertos.add(n)
             km_mujer += at_n[n] * D.DIST[n][j.sede]
             dias_mujer += at_n[n] * dias
@@ -187,18 +225,18 @@ def evaluar(individuo, ent):
     # Reglas del mes
     if vo["costo"] > ent.presupuesto:
         reglas.append(f"El costo de ${vo['costo']:,.0f} pasa del presupuesto de ${ent.presupuesto:,.0f}")
-        castigo += CASTIGO + 1.0 * (vo["costo"] - ent.presupuesto)
+        castigo += CASTIGO + (vo["costo"] - ent.presupuesto) / 1000
     usadas = sum(j.pruebas for j in plan)
     if usadas > ent.pruebas:
         reglas.append(f"Se llevan {usadas} pruebas y en el almacén hay {ent.pruebas}")
-        castigo += CASTIGO + 40 * (usadas - ent.pruebas)
+        castigo += CASTIGO + (usadas - ent.pruebas) / 10
     sedes = {j.sede for j in plan}
     for n, d in D.NUCLEOS.items():
         if com[n]["riesgo"] > D.RIESGO_ALTO and n not in sedes:
             reglas.append(f"{d[0]} tiene riesgo alto y no recibe jornada")
             castigo += CASTIGO
 
-    aptitud = sum(PESOS[k] * vo[k] for k in PESOS) - castigo
+    aptitud = funcion_aptitud(vo, castigo)
     return {"aptitud": aptitud, "vo": vo, "plan": plan, "reglas": reglas}
 
 
@@ -212,16 +250,36 @@ def gen_al_azar(nombre, lim, rng):
 
 
 def individuo_al_azar(ent, rng):
+    """Inicialización: cada jornada recibe genes al azar dentro de su rango.
+    Los días se reparten sin repetir para que el plan empiece con la unidad en un solo lugar por día."""
     lim = limites(ent)
-    return [[gen_al_azar(g, lim, rng) for g in GENES] for _ in range(ent.jornadas)]
+    ind = [[gen_al_azar(g, lim, rng) for g in GENES] for _ in range(ent.jornadas)]
+    if len(ent.dias) >= ent.jornadas:
+        for jornada, dia in zip(ind, sorted(rng.sample(range(len(ent.dias)), ent.jornadas))):
+            jornada[1] = dia
+    return ind
 
 
+def inicializar(ent, rng, n):
+    """Población inicial de n planes al azar, ya evaluados."""
+    return [(ind, evaluar(ind, ent)) for ind in (individuo_al_azar(ent, rng) for _ in range(n))]
+
+
+# ---------------- Generación de parejas ----------------
 def torneo(poblacion, rng, k=3):
     """Se escogen k individuos al azar y gana el de mejor aptitud."""
     return max(rng.sample(poblacion, k), key=lambda x: x[1]["aptitud"])[0]
 
 
-def cruza(padre, madre, rng):
+def elegir_pareja(poblacion, rng, par):
+    """Torneo: dos torneos independientes. Aleatoria: dos individuos cualesquiera."""
+    if par.parejas == "aleatoria":
+        return rng.choice(poblacion)[0], rng.choice(poblacion)[0]
+    return torneo(poblacion, rng, par.torneo), torneo(poblacion, rng, par.torneo)
+
+
+# ---------------- Cruza ----------------
+def cruza_uniforme(padre, madre, rng):
     """Cruza uniforme por jornada: cada jornada del hijo viene de un padre o del otro."""
     hijo1, hijo2 = [], []
     for a, b in zip(padre, madre):
@@ -232,19 +290,57 @@ def cruza(padre, madre, rng):
     return hijo1, hijo2
 
 
-def mutar(individuo, ent, rng, prob):
-    """Cada gen puede cambiar un poco: sube o baja de uno a tres pasos, o cambia de sede o día."""
+def cruza_un_punto(padre, madre, rng):
+    """Cruza en un punto: se corta la lista de jornadas en un lugar y se intercambian las colas."""
+    corte = rng.randint(1, len(padre) - 1) if len(padre) > 1 else 1
+    return ([list(j) for j in padre[:corte] + madre[corte:]],
+            [list(j) for j in madre[:corte] + padre[corte:]])
+
+
+def cruza(padre, madre, rng, estrategia="uniforme"):
+    return cruza_un_punto(padre, madre, rng) if estrategia == "un punto" else cruza_uniforme(padre, madre, rng)
+
+
+# ---------------- Mutación ----------------
+def mutar(individuo, ent, rng, prob, estrategia="pasos"):
+    """Pasos: el gen sube o baja de uno a tres pasos. Reinicio: el gen toma un valor nuevo al azar.
+    La sede y el día siempre se reinician, porque no tienen orden."""
     lim = limites(ent)
     for jornada in individuo:
         for i, nombre in enumerate(GENES):
             if rng.random() < prob:
                 a, b, paso = lim[nombre]
-                if nombre in ("sede", "dia"):
+                if nombre in ("sede", "dia") or estrategia == "reinicio":
                     jornada[i] = gen_al_azar(nombre, lim, rng)
                 else:
                     nuevo = jornada[i] + paso * rng.choice([-3, -2, -1, 1, 2, 3])
                     jornada[i] = min(b, max(a, round(nuevo / paso) * paso))
     return individuo
+
+
+# ---------------- Poda ----------------
+def podar(todos, ent, rng, par):
+    """Mejores: sobreviven los mejores sin repetir planes idénticos.
+    Elitista con diversidad: sobreviven los 2 mejores y el resto se elige por torneo entre los demás."""
+    todos = sorted(todos, key=lambda x: -x[1]["aptitud"])
+    vistos, unicos = set(), []
+    for ind, ev in todos:
+        if str(ind) not in vistos:
+            vistos.add(str(ind))
+            unicos.append((ind, ev))
+    if par.poda == "elitista":
+        nueva, resto = unicos[:2], unicos[2:]
+        while len(nueva) < par.poblacion and resto:
+            k = min(par.torneo, len(resto))
+            ganador = max(rng.sample(resto, k), key=lambda x: x[1]["aptitud"])
+            resto.remove(ganador)
+            nueva.append(ganador)
+    else:
+        nueva = unicos[:par.poblacion]
+    while len(nueva) < par.poblacion:
+        ind = individuo_al_azar(ent, rng)
+        nueva.append((ind, evaluar(ind, ent)))
+    return nueva
 
 
 def plan_a_ojo(ent):
@@ -269,23 +365,36 @@ class Parametros:
     prob_mutacion: float = 0.06
     torneo: int = 3
     semilla: int = 243790
+    parejas: str = "torneo"       # torneo o aleatoria
+    cruza: str = "uniforme"       # uniforme o un punto
+    mutacion: str = "pasos"       # pasos o reinicio
+    poda: str = "mejores"         # mejores o elitista
+
+
+ESTRATEGIAS = {
+    "parejas": {"torneo": "Torneo de 3", "aleatoria": "Aleatoria"},
+    "cruza": {"uniforme": "Uniforme por jornada", "un punto": "Un punto"},
+    "mutacion": {"pasos": "Pasos pequeños", "reinicio": "Reinicio del gen"},
+    "poda": {"mejores": "Los mejores sin repetir", "elitista": "Elitista con diversidad"},
+}
 
 
 def evolucionar(ent, par=Parametros(), avance=None):
     """Regresa la historia por generación y los 3 mejores planes distintos."""
     rng = random.Random(par.semilla)
-    poblacion = [(ind, evaluar(ind, ent)) for ind in (individuo_al_azar(ent, rng) for _ in range(par.poblacion))]
+    poblacion = inicializar(ent, rng, par.poblacion)
     historia = []
 
     for gen in range(1, par.generaciones + 1):
         hijos = []
         while len(hijos) < par.poblacion:
-            p1, p2 = torneo(poblacion, rng, par.torneo), torneo(poblacion, rng, par.torneo)
+            p1, p2 = elegir_pareja(poblacion, rng, par)
             if rng.random() < par.prob_cruza:
-                h1, h2 = cruza(p1, p2, rng)
+                h1, h2 = cruza(p1, p2, rng, par.cruza)
             else:
                 h1, h2 = [list(j) for j in p1], [list(j) for j in p2]
-            hijos += [mutar(h1, ent, rng, par.prob_mutacion), mutar(h2, ent, rng, par.prob_mutacion)]
+            hijos += [mutar(h1, ent, rng, par.prob_mutacion, par.mutacion),
+                      mutar(h2, ent, rng, par.prob_mutacion, par.mutacion)]
         hijos = [(h, evaluar(h, ent)) for h in hijos[:par.poblacion]]
 
         # Se mide después de la mutación y antes de la poda
@@ -295,20 +404,7 @@ def evolucionar(ent, par=Parametros(), avance=None):
         historia.append({"gen": gen, "mejor": max(aptitudes), "promedio": sum(aptitudes) / len(aptitudes),
                          "peor": min(aptitudes), "individuo": [list(j) for j in mejor[0]], "eval": mejor[1]})
 
-        # Poda: sobreviven los mejores, sin repetir planes idénticos
-        todos.sort(key=lambda x: -x[1]["aptitud"])
-        vistos, nueva = set(), []
-        for ind, ev in todos:
-            clave = str(ind)
-            if clave not in vistos:
-                vistos.add(clave)
-                nueva.append((ind, ev))
-            if len(nueva) == par.poblacion:
-                break
-        while len(nueva) < par.poblacion:
-            ind = individuo_al_azar(ent, rng)
-            nueva.append((ind, evaluar(ind, ent)))
-        poblacion = nueva
+        poblacion = podar(todos, ent, rng, par)
         if avance:
             avance(gen)
 

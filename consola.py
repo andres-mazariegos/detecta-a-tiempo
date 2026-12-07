@@ -30,10 +30,10 @@ def mostrar(ent, par=G.Parametros()):
     print(f"{'Gen':>5} {'Mejor':>12} {'Promedio':>12} {'Peor':>12}")
     for h in res["historia"]:
         if h["gen"] == 1 or h["gen"] % 15 == 0:
-            print(f"{h['gen']:>5} {h['mejor']:>12,.0f} {h['promedio']:>12,.0f} {h['peor']:>12,.0f}")
+            print(f"{h['gen']:>5} {h['mejor']:>12,.4f} {h['promedio']:>12,.4f} {h['peor']:>12,.4f}")
 
     for k, (_, ev) in enumerate(res["mejores"], 1):
-        print(f"\nPlan {k} · aptitud {ev['aptitud']:,.0f}")
+        print(f"\nPlan {k} · aptitud {ev['aptitud']:,.4f}")
         print(f"  {'Día':>3}  {'Sede':<22}{'Horario':<15}{'Toma':>5}{'Reg':>5}{'Trad':>5}{'Pruebas':>8}"
               f"{'Aviso':>6}{'Llegan':>8}{'Atend':>7}")
         for j in ev["plan"]:
@@ -47,7 +47,7 @@ def mostrar(ent, par=G.Parametros()):
     print(f"\n{'Variable a optimizar':<32}{'Plan 1':>14}{'Plan a ojo':>14}")
     for k, nombre in G.NOMBRES_VO.items():
         print(f"{nombre:<32}{m['vo'][k]:>14,.1f}{o['vo'][k]:>14,.1f}")
-    print(f"{'Aptitud':<32}{m['aptitud']:>14,.0f}{o['aptitud']:>14,.0f}")
+    print(f"{'Aptitud':<32}{m['aptitud']:>14,.4f}{o['aptitud']:>14,.4f}")
     print("Reglas rotas del plan a ojo: " + ("ninguna" if not o["reglas"] else "; ".join(o["reglas"])))
 
 

@@ -57,10 +57,9 @@ def grafica(historia, gen_sel):
     prom = [h["promedio"] for h in historia]
     peor = [h["peor"] for h in historia]
     ymax = max(mejor)
-    ymin = min(prom)
+    ymin = 0.0
     rango = (ymax - ymin) or 1
     ymax += rango * 0.06
-    ymin -= rango * 0.06
 
     def X(i):
         return L + (W - L - R) * (i / max(1, n - 1))
@@ -74,7 +73,7 @@ def grafica(historia, gen_sel):
         v = ymin + (ymax - ymin) * k / 4
         s.append(f'<line x1="{L}" x2="{W - R}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="{LINEA}" stroke-width="1"/>'
                  f'<text x="{L - 8}" y="{Y(v) + 4:.1f}" text-anchor="end" font-family="Alegreya Sans" font-size="13" '
-                 f'fill="{GRIS}">{v / 1000:,.0f} mil</text>')
+                 f'fill="{GRIS}">{v:,.1f}</text>')
     if ymin < 0 < ymax:
         s.append(f'<line x1="{L}" x2="{W - R}" y1="{Y(0):.1f}" y2="{Y(0):.1f}" stroke="{LANA}" stroke-width="1" '
                  f'stroke-dasharray="3 4"/>')
@@ -92,6 +91,29 @@ def grafica(historia, gen_sel):
     s.append(f'<text x="{(L + W) / 2:.1f}" y="{H}" text-anchor="middle" font-family="Alegreya Sans" font-size="13" '
              f'font-weight="700" fill="{GRIS}">generación</text></svg>')
     return "".join(s)
+
+
+def mini_graficas(historia, gen_sel):
+    """Una gráfica pequeña por cada variable a optimizar, con el valor del mejor individuo por generación."""
+    W, H = 220, 70
+    piezas = []
+    n = len(historia)
+    for k, nombre in G.NOMBRES_VO.items():
+        serie = [h["eval"]["vo"][k] for h in historia]
+        lo, hi = min(serie), max(serie)
+        rng = (hi - lo) or 1
+        pts = " ".join(f"{4 + (W - 8) * i / max(1, n - 1):.1f},{H - 6 - (H - 12) * (v - lo) / rng:.1f}"
+                       for i, v in enumerate(serie))
+        x = 4 + (W - 8) * (gen_sel - 1) / max(1, n - 1)
+        v = serie[gen_sel - 1]
+        txt = f"${v:,.0f}" if k == "costo" else f"{v:,.1f}"
+        meta = "max" if k in MAYOR_ES_MEJOR else "min"
+        piezas.append(f'<div class="dt-mini"><div class="nom">{nombre}<span>{meta}</span></div>'
+                      f'<div class="val">{txt}</div><svg viewBox="0 0 {W} {H}">'
+                      f'<polyline points="{pts}" fill="none" stroke="{VIOLETA}" stroke-width="2"/>'
+                      f'<line x1="{x:.1f}" x2="{x:.1f}" y1="2" y2="{H - 2}" stroke="{GRANA}" stroke-width="1.2"/>'
+                      f'</svg></div>')
+    return f'<div class="dt-minis">{"".join(piezas)}</div>'
 
 
 def mapa(ev=None, com=None):
@@ -227,6 +249,12 @@ class Vista:
                                                  ("prob_mutacion", "Prob. de mutación", "%.2f"), ("semilla", "Semilla", "%.0f")):
                         self.ag[clave] = ui.number(etiqueta, format=fmt, value=getattr(self.par, clave)) \
                             .props("outlined dense")
+                ui.label("Estrategia de cada etapa").classes("dt-sub")
+                self.estr = {}
+                for clave, etiqueta in (("parejas", "Generación de parejas"), ("cruza", "Cruza"),
+                                        ("mutacion", "Mutación"), ("poda", "Poda")):
+                    self.estr[clave] = ui.select(G.ESTRATEGIAS[clave], value=getattr(self.par, clave),
+                                                 label=etiqueta).props("outlined dense options-dense").classes("w-full")
 
             self.boton = ui.button("Evolucionar", on_click=self.evolucionar).classes("dt-boton w-full")
 
@@ -257,6 +285,14 @@ class Vista:
 
             with ui.element("div").classes("dt-panel"):
                 with ui.element("div").classes("dt-panel-tit"):
+                    ui.html("<b>Evolución de las variables a optimizar</b>", sanitize=False)
+                    ui.html('<span class="dt-leyenda">valor del mejor individuo en cada generación</span>',
+                            sanitize=False)
+                self.vos = ui.html('<div class="dt-leyenda" style="padding:14px 0">Aparece al evolucionar.</div>',
+                                   sanitize=False)
+
+            with ui.element("div").classes("dt-panel"):
+                with ui.element("div").classes("dt-panel-tit"):
                     ui.html("<b>Mapa del plan</b>", sanitize=False)
                     with ui.element("div").classes("dt-opciones"):
                         self.ops = {}
@@ -273,7 +309,7 @@ class Vista:
             with ui.element("div").classes("dt-cifras"):
                 self.cifras = {}
                 for clave, texto in (("atendidas", "mujeres atendidas"), ("sospechosos", "casos sospechosos"),
-                                     ("costo", "costo del mes"), ("aptitud", "puntos de aptitud")):
+                                     ("costo", "costo del mes"), ("aptitud", "aptitud, producto")):
                     with ui.element("div").classes("dt-cifra"):
                         self.cifras[clave] = ui.html("<div class='n'>—</div>", sanitize=False)
                         ui.label(texto).classes("t")
@@ -281,7 +317,7 @@ class Vista:
             with ui.element("div").classes("dt-pestanas"):
                 self.tabs = {}
                 for clave, texto in (("cal", "Calendario"), ("jor", "Jornadas"), ("var", "Las 10 variables"),
-                                     ("reg", "Reglas"), ("com", "Comunidades")):
+                                     ("reg", "Reglas"), ("gen", "Mejor por generación"), ("com", "Comunidades")):
                     el = ui.label(texto).classes("dt-pestana" + (" activo" if clave == "cal" else ""))
                     el.on("click", lambda c=clave: self.cambiar_pestana(c))
                     self.tabs[clave] = el
@@ -364,6 +400,7 @@ class Vista:
         self.timer.active = False
         self.graf.content = ('<div class="dt-leyenda" style="padding:30px 0;text-align:center">'
                              'Presiona Evolucionar para ver cómo mejoran los planes generación tras generación.</div>')
+        self.vos.content = '<div class="dt-leyenda" style="padding:14px 0">Aparece al evolucionar.</div>'
         self.lbl_gen.text = ""
         self.map.content = mapa(None, self.ent.comunidades)
         for c in self.cifras.values():
@@ -397,6 +434,8 @@ class Vista:
             if campo.value is None:
                 raise ValueError("Falta llenar un parámetro del algoritmo.")
             setattr(par, clave, type(getattr(par, clave))(campo.value))
+        for clave, campo in self.estr.items():
+            setattr(par, clave, campo.value)
         if par.poblacion < 4 or par.generaciones < 2:
             raise ValueError("La población debe ser de al menos 4 y las generaciones de al menos 2.")
         self.par = par
@@ -483,6 +522,7 @@ class Vista:
         ev = self.evaluacion()
         if self.res:
             self.graf.content = grafica(self.res["historia"], self.gen_sel)
+            self.vos.content = mini_graficas(self.res["historia"], self.gen_sel)
             self.lbl_gen.text = f"Generación {self.gen_sel} de {len(self.res['historia'])}"
         for c, el in self.ops.items():
             el.classes(add="activo") if c == self.vista else el.classes(remove="activo")
@@ -492,7 +532,7 @@ class Vista:
             self.cifras["atendidas"].content = f"<div class='n'>{vo['atendidas']:,.0f}</div>"
             self.cifras["sospechosos"].content = f"<div class='n'>{vo['sospechosos']:,.0f}</div>"
             self.cifras["costo"].content = f"<div class='n'>${vo['costo'] / 1000:,.1f} mil</div>"
-            self.cifras["aptitud"].content = f"<div class='n'>{ev['aptitud']:,.0f}</div>"
+            self.cifras["aptitud"].content = f"<div class='n'>{ev['aptitud']:,.2f}</div>"
         self.cromosoma(ev)
         self.pintar_panel()
 
@@ -524,6 +564,8 @@ class Vista:
                 self._jornadas(ev)
             elif self.pestana == "var":
                 self._variables(ev)
+            elif self.pestana == "gen":
+                self._por_generacion()
             else:
                 if ev["reglas"]:
                     for r in ev["reglas"]:
@@ -533,8 +575,9 @@ class Vista:
                              "y una jornada en cada municipio de riesgo alto.").classes("dt-ok mt-3")
 
     def _comunidades(self):
-        ui.label("Esta es la base de conocimiento de cada comunidad. Cambia un valor, presiona Evolucionar y el "
-                 "algoritmo planea con los datos nuevos. El mapa se actualiza al momento.").classes("dt-pista mt-3")
+        ui.label("Estas son las entradas de cada comunidad para este mes. Salen de la base de conocimiento de datos.py, "
+                 "que nunca se modifica: aquí cambias una copia. Cambia un valor, presiona Evolucionar y el algoritmo "
+                 "planea con los datos nuevos.").classes("dt-pista mt-3")
         with ui.element("div").classes("dt-com mt-2"):
             for t in ("Comunidad", "Lengua", "Mujeres de 25 a 64", "% lengua indígena", "Factor de riesgo", ""):
                 ui.label(t).classes("cab")
@@ -567,7 +610,7 @@ class Vista:
             self.pintar_panel()
         if self.res and not self.aviso_cambios:
             self.aviso_cambios = True
-            ui.notify("Cambiaste la base de conocimiento. Presiona Evolucionar para planear con los datos nuevos.",
+            ui.notify("Cambiaste las entradas de una comunidad. Presiona Evolucionar para planear con los datos nuevos.",
                       position="top")
 
     def restablecer_comunidades(self):
@@ -603,7 +646,31 @@ class Vista:
         tabla = ui.html('<table class="dt-tabla mt-2"><tr><th>Día</th><th>Sede</th><th>Horario</th>'
                         '<th>Toma, registro, traductores</th><th>Pruebas</th><th>Aviso</th><th>Llegan</th>'
                         f'<th>Atendidas</th><th>Costo</th></tr>{filas}</table>', sanitize=False)
+        vo = ev["vo"]
+        resumen = "".join(f'<tr><td>{G.NOMBRES_VO[k]}</td><td>{("$" + format(vo[k], ",.0f")) if k == "costo" else format(vo[k], ",.1f")}</td>'
+                          f'<td>{"maximizar" if k in G.MAXIMIZAR else "minimizar"}</td></tr>' for k in G.NOMBRES_VO)
+        ui.html('<table class="dt-tabla mt-3"><tr><th>Resumen de las variables a optimizar</th><th>Valor</th>'
+                f'<th>Objetivo</th></tr>{resumen}<tr><td><b>Aptitud</b></td><td><b>{ev["aptitud"]:,.3f}</b></td>'
+                '<td>maximizar</td></tr></table>', sanitize=False)
         ui.label("Toca el calendario para que el cuaderno explique una jornada.").classes("dt-pista mt-1")
+
+    def _por_generacion(self):
+        """Tabla del mejor individuo de cada generación, como piden las salidas esperadas."""
+        if not self.res:
+            return
+        filas = ""
+        for h in self.res["historia"]:
+            vo, sel = h["eval"]["vo"], h["gen"] == self.gen_sel
+            sedes = ", ".join(sorted({D.NUCLEOS[j.sede][0].replace("San Juan ", "").replace("San Andrés ", "").replace(" del Valle", "") for j in h["eval"]["plan"]}))
+            filas += (f'<tr class="{"sel" if sel else ""}"><td>{h["gen"]}</td>'
+                      f'<td><b>{h["mejor"]:,.3f}</b></td><td>{vo["atendidas"]:.0f}</td><td>{vo["sospechosos"]:.1f}</td>'
+                      f'<td>${vo["costo"]:,.0f}</td><td>{vo["sin_estudio"]:.0f}</td><td>{vo["nucleos"]:.0f}</td>'
+                      f'<td>{len(h["eval"]["reglas"])}</td><td>{sedes}</td></tr>')
+        ui.html('<div class="dt-scroll"><table class="dt-tabla mt-2"><tr><th>Gen</th><th>Aptitud</th><th>Atendidas</th>'
+                '<th>Sospechosos</th><th>Costo</th><th>Sin estudio</th><th>Núcleos</th><th>Reglas rotas</th>'
+                f'<th>Sedes</th></tr>{filas}</table></div>', sanitize=False)
+        ui.label("Cada fila es el mejor individuo de esa generación. La fila marcada es la que tiene la barra.") \
+            .classes("dt-pista mt-1")
 
     def _variables(self, ev):
         if self.vista == "ojo":
@@ -619,8 +686,8 @@ class Vista:
                       f'<td>{"maximizar" if k in MAYOR_ES_MEJOR else "minimizar"}</td></tr>')
         nombre = "Plan 1 del genético" if self.vista == "ojo" else "Plan que estás viendo"
         ui.html(f'<table class="dt-tabla mt-2"><tr><th>Variable a optimizar</th><th>{nombre}</th><th>Plan a ojo</th>'
-                f'<th>Objetivo</th></tr>{filas}<tr><td><b>Aptitud</b></td><td><b>{ev["aptitud"]:,.0f}</b></td>'
-                f'<td><b>{self.res["a_ojo"]["aptitud"]:,.0f}</b></td><td>maximizar</td></tr></table>', sanitize=False)
+                f'<th>Objetivo</th></tr>{filas}<tr><td><b>Aptitud</b></td><td><b>{ev["aptitud"]:,.3f}</b></td>'
+                f'<td><b>{self.res["a_ojo"]["aptitud"]:,.3f}</b></td><td>maximizar</td></tr></table>', sanitize=False)
         ui.label("En verde, el que gana en cada variable.").classes("dt-pista mt-1")
 
 

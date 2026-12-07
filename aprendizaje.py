@@ -12,7 +12,7 @@ DEFINICION = {
     "individuo": "Un plan completo del mes: todas las jornadas con sus nueve datos.",
     "gen": "Un dato de una jornada: sede, día, hora, duración, personal, registro, traductores, pruebas o aviso.",
     "poblacion": "El grupo de planes que compiten en cada generación.",
-    "aptitud": "La calificación del plan: suma puntos por lo bueno, resta por lo malo y castiga las reglas rotas.",
+    "aptitud": "La calificación del plan: multiplica lo que se quiere subir y divide entre lo que se quiere bajar; cada regla rota la divide más.",
     "torneo": "Se escogen tres planes al azar y el de mejor aptitud se vuelve padre.",
     "cruza": "El hijo toma unas jornadas de un padre y otras del otro.",
     "mutacion": "Un dato cambia un poco al azar, por ejemplo una hora más o una persona menos.",
@@ -56,7 +56,7 @@ def evolucion(hist, par):
     ini, fin = hist[0]["mejor"], hist[-1]["mejor"]
     return {
         "titulo": f"{par.generaciones} generaciones después",
-        "ves": (f"La mejor {t('aptitud', 'aptitud')} pasó de {ini:,.0f} a {fin:,.0f} puntos. "
+        "ves": (f"La mejor {t('aptitud', 'aptitud')} pasó de {ini:,.4f} a {fin:,.2f}. "
                 f"La línea morada es el mejor plan, la verde el promedio y la gris el peor."),
         "porque": (f"En cada {t('generación', 'generacion')} los planes se eligen por {t('torneo', 'torneo')}, "
                    f"se combinan con la {t('cruza', 'cruza')}, cambian un poco con la {t('mutación', 'mutacion')} "
@@ -75,9 +75,9 @@ def generacion(h, total):
     return {
         "titulo": f"Generación {h['gen']} de {total}",
         "ves": (f"El mejor plan de esta generación atiende a {ev['vo']['atendidas']:.0f} mujeres, cuesta "
-                f"{pesos(ev['vo']['costo'])} y {estado}. Aptitud: {h['mejor']:,.0f} puntos."),
-        "porque": ("Si rompe reglas, la aptitud baja mucho por el castigo. Por eso los primeros planes tienen "
-                   "puntos negativos y van subiendo conforme aprenden a respetar presupuesto, horario y pruebas."),
+                f"{pesos(ev['vo']['costo'])} y {estado}. Aptitud: {h['mejor']:,.3f}."),
+        "porque": ("La aptitud es un producto: si una variable a maximizar vale cero o el plan rompe reglas, toda la aptitud "
+                   "se hunde. Por eso los primeros planes valen casi cero y suben conforme aprenden a respetar las reglas."),
         "dilo": "Mueve la barra y verás cómo el plan va cambiando de sedes y recursos hasta estabilizarse.",
         "pregunta": ("¿Por qué la línea del mejor nunca baja?",
                      "Porque la poda conserva siempre a los mejores. A eso se le llama elitismo."),
@@ -137,13 +137,13 @@ def comparacion(mejor, a_ojo):
 
 def comunidades():
     return {
-        "titulo": "La base de conocimiento",
-        "ves": ("Cada comunidad tiene tres datos que el algoritmo consulta pero no puede cambiar: cuántas mujeres de "
+        "titulo": "Entradas de cada comunidad",
+        "ves": ("Cada comunidad tiene tres datos que el algoritmo consulta pero no puede cambiar mientras evoluciona: cuántas mujeres de "
                 "25 a 64 años viven ahí, qué porcentaje habla tsotsil o tseltal y su factor de riesgo."),
         "porque": (f"Las mujeres definen cuántas pueden llegar, la lengua define cuántos traductores hacen falta y el "
                    f"{t('riesgo', 'riesgo')} multiplica los casos sospechosos. Si una comunidad pasa de 2, el plan "
                    f"está obligado a darle una jornada."),
-        "dilo": "Los datos de cada comunidad se pueden cambiar en vivo y el algoritmo vuelve a planear con ellos.",
+        "dilo": "La base de conocimiento de datos.py no se modifica; aquí cambio una copia como entrada y el algoritmo vuelve a planear.",
         "pregunta": ("¿De dónde salen estos datos en la vida real?",
                      "Las mujeres y la lengua del Censo 2020 del INEGI. El riesgo, de las muertes por cáncer "
                      "cervicouterino por municipio, también del INEGI, comparadas con el promedio de Chiapas."),

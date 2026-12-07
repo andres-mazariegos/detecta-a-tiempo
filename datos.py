@@ -95,7 +95,7 @@ class Entradas:
     traductores: int = 2
     pruebas: int = 900            # pruebas en el almacén
     dias: list = field(default_factory=lambda: [d for d in range(1, 31) if d % 7 not in (0, 6)])
-    # Copia editable de la base de conocimiento de cada comunidad: se puede cambiar desde la interfaz
+    # Entrada por comunidad: es una COPIA de la base de conocimiento, la base de NUCLEOS nunca se modifica
     comunidades: dict = field(default_factory=lambda: comunidades_base())
 
 
